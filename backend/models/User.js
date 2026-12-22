@@ -1,0 +1,55 @@
+const mongoose = require("mongoose");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+
+const userSchema = mongoose.Schema(
+    {
+        name: {
+            type: String,
+            required: [true, "Please add a name"],
+        },
+        email: {
+            type: String,
+            required: [true, "Please add an email"],
+            unique: true,
+        },
+        password: {
+            type: String,
+            required: [true, "Please add a password"],
+        },
+        role: {
+            type: String,
+            enum: ["owner", "admin", "user"],
+            default: "user",
+        },
+    },
+    {
+        timestamps: true,
+    }
+);
+
+userSchema.pre("save", async function (next) {
+    if(!this.isModified("password")) return ;
+    this.password = await bcrypt.hash(this.password, 10);
+});
+
+userSchema.methods.matchPassword = async function (enteredPassword) {
+    return await bcrypt.compare(enteredPassword, this.password);
+}
+
+userSchema.methods.generateToken = function () {
+    return jwt.sign(
+        {
+            id: this._id,
+            name: this.name,
+            email: this.email,
+            role: this.role
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: process.env.JWT_EXPIRES_IN,
+        }
+    )
+}
+
+module.exports = mongoose.model("User", userSchema);
