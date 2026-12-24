@@ -4,7 +4,7 @@ const Membership = require('../models/Membership');
 
 const AuthProject = async (req, res, next) => {
     try {
-        const {projectId} = req.params?.projectId || req.body?.projectId || req.query?.projectId;
+        const projectId = req.params?.projectId || req.body?.projectId || req.query?.projectId;
         
         if (!projectId) {
             return res.status(400).json({ message: 'Project ID is required' });
@@ -27,6 +27,7 @@ const AuthProject = async (req, res, next) => {
         }
 
         req.project = project;
+        req.project_id = projectId;
         req.membership = membership;
 
         return next();
@@ -36,4 +37,4 @@ const AuthProject = async (req, res, next) => {
     }
 }
 
-exports = { AuthProject };
+module.exports =  AuthProject ;

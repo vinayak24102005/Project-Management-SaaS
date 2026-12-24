@@ -3,7 +3,7 @@ const cors = require("cors");
 const dotenv = require("dotenv");
 const {protect} = require("./middleware/authMiddleware.js");
 const errorHandler = require("./middleware/errorMiddleware.js");
-const { AuthWorkspace, protectWorkspace } = require("./middleware/workspaceMiddleware.js");
+
 dotenv.config();
 
 const connectDB = require("./config/db.js");
@@ -18,10 +18,7 @@ connectDB();
 app.use("/api/auth", require("./routes/authRoute.js"));
 app.use("/api/workspace", require("./routes/workspaceRoute.js"));
 app.use("/api/project", require("./routes/projectRoute.js"));
-
-app.get("/api/protected", protect, (req, res) => {
-    res.json({ message: "This is a protected route" });
-});
+app.use("/api/task", require("./routes/taskRoute.js"));
 
 app.use((req, res, next) => {
     const error = new Error(`Not Found - ${req.originalUrl}`);

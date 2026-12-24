@@ -7,7 +7,7 @@ const {
     archiveProject
 } = require('../controllers/projectController');
 
-const { AuthProject } = require('../middleware/projectMiddleware');
+
 const { AuthWorkspace , protectWorkspace} = require('../middleware/workspaceMiddleware');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -37,6 +37,17 @@ router.put('/updateProject/:workspaceId/:projectId',
     protectWorkspace('admin', 'owner'),
     updateProject
 );
-
+router.put('/updateProjectStatus/:workspaceId/:projectId',
+    protect,
+    AuthWorkspace,
+    protectWorkspace('admin', 'owner'),
+    updateProjectStatus
+);
+router.put('/archiveProject/:workspaceId/:projectId',
+    protect,
+    AuthWorkspace,
+    protectWorkspace('admin', 'owner'),
+    archiveProject
+);
 
 module.exports = router;
