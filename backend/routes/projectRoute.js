@@ -21,14 +21,12 @@ router.post('/createProject/:workspaceId',
 );
 router.get('/listProjects/:workspaceId',
     protect,
-    AuthWorkspace,
-    protectWorkspace('admin', 'owner'),
+    AuthWorkspace, // any active workspace member can view projects
     listProjects
 );
 router.get('/getProject/:workspaceId/:projectId',
     protect,
-    AuthWorkspace,
-    protectWorkspace('admin', 'owner'),
+    AuthWorkspace, // any active workspace member can view a project
     getProject
 );
 router.put('/updateProject/:workspaceId/:projectId',

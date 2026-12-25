@@ -7,11 +7,14 @@ const userSchema = mongoose.Schema(
         name: {
             type: String,
             required: [true, "Please add a name"],
+            trim: true,
         },
         email: {
             type: String,
             required: [true, "Please add an email"],
             unique: true,
+            lowercase: true,
+            trim: true,
         },
         password: {
             type: String,
@@ -28,8 +31,8 @@ const userSchema = mongoose.Schema(
     }
 );
 
-userSchema.pre("save", async function (next) {
-    if(!this.isModified("password")) return ;
+userSchema.pre("save", async function () {
+    if (!this.isModified("password")) return;
     this.password = await bcrypt.hash(this.password, 10);
 });
 

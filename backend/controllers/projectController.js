@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 const Project = require('../models/Projects');
+const Task = require('../models/Tasks');
+const { Activity } = require('../models/Collaboration');
 
 const STATUSES = ['planned', 'active', 'on-hold', 'completed'];
 
@@ -44,6 +46,15 @@ const createProject = async (req, res, next) => {
             createdBy: req.user._id,
         });
 
+        await Activity.create({
+            workspace: workspaceId,
+            actor: req.user._id,
+            action: 'project.created',
+            resourceType: 'project',
+            resource: newProject._id,
+            summary: `${req.user.name} created project "${newProject.name}"`,
+        }).catch((err) => console.error('Activity failed:', err.message));
+
         return res.status(201).json(newProject);
     } catch (error) {
         return next(error);
@@ -57,7 +68,22 @@ const listProjects = async (req, res, next) => {
             return res.status(400).json({ message: 'Workspace context is missing' });
         }
 
-        const projects = await Project.find({ workspace: workspaceId, archivedAt: null });
+        // Optional filters: ?status=active&search=web
+        const { status, search } = req.query;
+        const filter = { workspace: workspaceId, archivedAt: null };
+
+        if (status) {
+            if (!STATUSES.includes(status)) {
+                return res.status(400).json({ message: 'Invalid status filter' });
+            }
+            filter.status = status;
+        }
+        if (search) {
+            const escaped = String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            filter.name = { $regex: escaped, $options: 'i' };
+        }
+
+        const projects = await Project.find(filter).sort({ updatedAt: -1 });
 
         return res.status(200).json(projects);
     } catch (error) {
@@ -77,12 +103,22 @@ const getProject = async (req, res, next) => {
             return res.status(400).json({ message: 'Valid project ID is required' });
         }
 
-        const project = await Project.findOne({ _id: projectId, workspace: workspaceId });
+        const project = await Project.findOne({ _id: projectId, workspace: workspaceId, archivedAt: null });
         if (!project) {
             return res.status(404).json({ message: 'Project not found' });
         }
 
-        return res.status(200).json(project);
+        // Task totals and progress for the project summary
+        const counts = await Task.aggregate([
+            { $match: { project: project._id, archivedAt: null } },
+            { $group: { _id: '$status', count: { $sum: 1 } } },
+        ]);
+        const taskCounts = { todo: 0, 'in-progress': 0, 'in-review': 0, done: 0 };
+        counts.forEach((c) => { taskCounts[c._id] = c.count; });
+        const total = Object.values(taskCounts).reduce((a, b) => a + b, 0);
+        const progress = total ? Math.round((taskCounts.done / total) * 100) : 0;
+
+        return res.status(200).json({ ...project.toObject(), taskCounts, totalTasks: total, progress });
     } catch (error) {
         return next(error);
     }

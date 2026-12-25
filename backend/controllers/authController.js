@@ -18,10 +18,10 @@ const asyncHandler = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
 
 const register = asyncHandler(async (req, res) => {
-  const { name, email, password, role } = req.body;
-  const normalizedEmail = email ? email.trim().toLowerCase() : "";
+  const { name, email, password } = req.body;
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-  if (!name || !normalizedEmail || !password) {
+  if (typeof name !== "string" || !name.trim() || !normalizedEmail || typeof password !== "string" || !password) {
     throw createError("Please fill all fields", 400);
   }
   if (password.length < 6) {
@@ -37,7 +37,7 @@ const register = asyncHandler(async (req, res) => {
     name: name.trim(),
     email: normalizedEmail,
     password,
-    role: role || "user", // default role is 'member'
+    // role is never taken from the request body (prevents self-promotion to owner/admin)
   });
 
   const token = user.generateToken();
@@ -54,9 +54,9 @@ const register = asyncHandler(async (req, res) => {
 
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const normalizedEmail = email ? email.trim().toLowerCase() : "";
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-  if (!normalizedEmail || !password) {
+  if (!normalizedEmail || typeof password !== "string" || !password) {
     throw createError("Please fill all fields", 400);
   }
 
@@ -90,7 +90,6 @@ const logout = asyncHandler(async (req, res) => {
 
 const me = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select("-password");
-  console.log('User found:', user); // Log the user object for debugging
   if (!user) {
     throw createError("User not found", 404);
   }
@@ -113,12 +112,15 @@ const updateMe = asyncHandler(async (req, res) => {
     }
   }
   if (name !== undefined) {
-    user.name = name.trim();
-    if (name.trim().length === 0) {
+    if (typeof name !== "string" || name.trim().length === 0) {
       throw createError("Name cannot be empty", 400);
     }
+    user.name = name.trim();
   }
   if (email !== undefined) {
+    if (typeof email !== "string") {
+      throw createError("Invalid email", 400);
+    }
     const normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail.length === 0) {
       throw createError("Email cannot be empty", 400);
@@ -130,7 +132,7 @@ const updateMe = asyncHandler(async (req, res) => {
     user.email = normalizedEmail;
   }
   if (password !== undefined) {
-    if (password.length < 6) {
+    if (typeof password !== "string" || password.length < 6) {
       throw createError("Password must be at least 6 characters", 400);
     }
     user.password = password;

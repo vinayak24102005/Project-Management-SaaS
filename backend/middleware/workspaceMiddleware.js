@@ -11,7 +11,7 @@ const AuthWorkspace = async (req, res, next) => {
             return res.status(400).json({ message: 'Workspace ID is required' });
         }
         if (!mongoose.isValidObjectId(workspaceId)) {
-            return res.status(400).json({ message: 'Invalid workspace ID' });
+            return res.status(404).json({ message: 'Workspace not found' });
         }
 
         const membership = await Membership.findOne({
