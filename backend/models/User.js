@@ -25,6 +25,10 @@ const userSchema = mongoose.Schema(
             enum: ["owner", "admin", "user"],
             default: "user",
         },
+        refreshToken: {
+            type: String,
+            default: null,
+        },
     },
     {
         timestamps: true,

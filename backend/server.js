@@ -6,6 +6,8 @@ const cors = require("cors");
 const errorHandler = require("./middleware/errorMiddleware.js");
 const connectDB = require("./config/db.js");
 
+const cookieParser = require("cookie-parser");
+
 const app = express();
 
 // CLIENT_URL can hold one or more comma-separated origins (e.g. http://localhost:5173)
@@ -14,6 +16,7 @@ const corsOptions = process.env.CLIENT_URL
     : {};
 app.use(cors(corsOptions));
 app.use(express.json());
+app.use(cookieParser());
 
 connectDB();
 
