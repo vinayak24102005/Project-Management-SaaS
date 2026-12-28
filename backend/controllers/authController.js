@@ -3,16 +3,22 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const asyncHandler = require("express-async-handler");
 
-const COOKIE_OPTIONS = {
+const isProduction = process.env.NODE_ENV === "production";
+
+const BASE_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "lax",
   path: "/",
+};
+
+const ACCESS_COOKIE_OPTIONS = {
+  ...BASE_COOKIE_OPTIONS,
   maxAge: 1000 * 60 * 60 * 24, // 1 day
 };
 
 const REFRESH_COOKIE_OPTIONS = {
-  ...COOKIE_OPTIONS,
+  ...BASE_COOKIE_OPTIONS,
   maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
 };
 
@@ -31,7 +37,6 @@ const generateRefreshToken = (user) =>
     { expiresIn: process.env.REFRESH_TOKEN_EXPIRY || "7d" }
   );
 
-// Plain async helper (not Express middleware)
 const createUserTokens = async (user, res) => {
   const accessToken = user.generateToken();
   const refreshToken = generateRefreshToken(user);
@@ -40,11 +45,11 @@ const createUserTokens = async (user, res) => {
   await user.save();
 
   if (!res.headersSent) {
-    res.cookie("token", accessToken, COOKIE_OPTIONS);
+    res.cookie("token", accessToken, ACCESS_COOKIE_OPTIONS);
     res.cookie("refreshToken", refreshToken, REFRESH_COOKIE_OPTIONS);
   }
 
-  return accessToken;
+  return { accessToken, refreshToken };
 };
 
 const refreshAccessToken = asyncHandler(async (req, res) => {
@@ -67,22 +72,39 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 
   const tokenMatches = await bcrypt.compare(refreshToken, user.refreshToken);
   if (!tokenMatches) {
+    user.refreshToken = undefined;
+    await user.save();
+    res.clearCookie("token", BASE_COOKIE_OPTIONS);
+    res.clearCookie("refreshToken", BASE_COOKIE_OPTIONS);
     throw createError("Refresh token does not match", 401);
   }
 
-  const accessToken = await createUserTokens(user, res);
+  const tokens = await createUserTokens(user, res);
 
   return res.status(200).json({
     message: "Access token refreshed successfully",
-    token: accessToken,
+    token: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
   });
 });
 
 const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, age, gender } = req.body;
   const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-  if (typeof name !== "string" || !name.trim() || !normalizedEmail || typeof password !== "string" || !password) {
+  const numericAge = typeof age === "number" ? age : Number(age);
+
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    !normalizedEmail ||
+    typeof password !== "string" ||
+    !password ||
+    !Number.isFinite(numericAge) ||
+    numericAge <= 0 ||
+    typeof gender !== "string" ||
+    !gender.trim()
+  ) {
     throw createError("Please fill all fields", 400);
   }
   if (password.length < 6) {
@@ -98,17 +120,19 @@ const register = asyncHandler(async (req, res) => {
     name: name.trim(),
     email: normalizedEmail,
     password,
-    // role is never taken from the request body (prevents self-promotion to owner/admin)
+    age,
+    gender,
   });
 
-  const token = await createUserTokens(user, res);
+  const { accessToken, refreshToken } = await createUserTokens(user, res);
 
   return res.status(201).json({
     _id: user._id,
     name: user.name,
     email: user.email,
     role: user.role,
-    token,
+    token: accessToken,
+    refreshToken,
   });
 });
 
@@ -125,33 +149,30 @@ const login = asyncHandler(async (req, res) => {
     throw createError("Invalid email or password", 401);
   }
 
-  const token = await createUserTokens(user, res);
+  const { accessToken, refreshToken } = await createUserTokens(user, res);
 
   return res.status(200).json({
     _id: user._id,
     name: user.name,
     email: user.email,
     role: user.role,
-    token,
+    token: accessToken
   });
 });
 
 const logout = asyncHandler(async (req, res) => {
-  if (req.user?._id) {
-    await User.findByIdAndUpdate(req.user._id, { $unset: { refreshToken: 1 } });
+  const user = await User.findById(req.user._id);
+  if (!user) {
+    throw createError("User not found", 404);
   }
 
-  const clearOpts = {
-    httpOnly: COOKIE_OPTIONS.httpOnly,
-    secure: COOKIE_OPTIONS.secure,
-    sameSite: COOKIE_OPTIONS.sameSite,
-    path: COOKIE_OPTIONS.path,
-  };
+  user.refreshToken = undefined;
+  await user.save();
 
-  res.clearCookie("token", clearOpts);
-  res.clearCookie("refreshToken", clearOpts);
+  res.clearCookie("token", BASE_COOKIE_OPTIONS);
+  res.clearCookie("refreshToken", BASE_COOKIE_OPTIONS);
 
-  return res.status(200).json({ message: "User logged out successfully" });
+  return res.status(200).json({ message: "Logged out successfully" });
 });
 
 const me = asyncHandler(async (req, res) => {

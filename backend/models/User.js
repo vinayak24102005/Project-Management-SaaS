@@ -20,6 +20,15 @@ const userSchema = mongoose.Schema(
             type: String,
             required: [true, "Please add a password"],
         },
+        age: {
+            type: Number,
+            required: [true, "Please add an age"],
+        },
+        gender: {
+            type: String,
+            enum: ["male", "female", "other"],
+            required: [true, "Please add a gender"],
+        },
         role: {
             type: String,
             enum: ["owner", "admin", "user"],
