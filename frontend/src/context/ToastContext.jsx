@@ -1,5 +1,5 @@
 import {useState, useContext, createContext} from "react";
-import Toast from "../components/Toast";
+import Toast from "../components/ToastMsg";
 
 const ToastContext = createContext(null);
 

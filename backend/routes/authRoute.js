@@ -4,7 +4,8 @@ const {protect} = require("../middleware/authMiddleware");
 
 router.post("/login", login);
 router.post("/register", register);
-router.post("/logout", logout);
+
+router.post("/logout", protect,logout);
 
 router.post("/refresh-token", refreshAccessToken);
 

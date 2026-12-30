@@ -79,19 +79,17 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     throw createError("Refresh token does not match", 401);
   }
 
-  const tokens = await createUserTokens(user, res);
+  const { accessToken } = await createUserTokens(user, res);
 
   return res.status(200).json({
     message: "Access token refreshed successfully",
-    token: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
+    token: accessToken,
   });
 });
 
 const register = asyncHandler(async (req, res) => {
   const { name, email, password, age, gender } = req.body;
   const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-
   const numericAge = typeof age === "number" ? age : Number(age);
 
   if (
@@ -120,11 +118,11 @@ const register = asyncHandler(async (req, res) => {
     name: name.trim(),
     email: normalizedEmail,
     password,
-    age,
-    gender,
+    age: numericAge,
+    gender: gender.trim(),
   });
 
-  const { accessToken, refreshToken } = await createUserTokens(user, res);
+  const { accessToken } = await createUserTokens(user, res);
 
   return res.status(201).json({
     _id: user._id,
@@ -132,7 +130,6 @@ const register = asyncHandler(async (req, res) => {
     email: user.email,
     role: user.role,
     token: accessToken,
-    refreshToken,
   });
 });
 
@@ -149,25 +146,23 @@ const login = asyncHandler(async (req, res) => {
     throw createError("Invalid email or password", 401);
   }
 
-  const { accessToken, refreshToken } = await createUserTokens(user, res);
+  const { accessToken } = await createUserTokens(user, res);
 
   return res.status(200).json({
     _id: user._id,
     name: user.name,
     email: user.email,
     role: user.role,
-    token: accessToken
+    token: accessToken,
   });
 });
 
 const logout = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (!user) {
-    throw createError("User not found", 404);
+  if (req.user?._id) {
+    await User.findByIdAndUpdate(req.user._id, {
+      $unset: { refreshToken: "" },
+    });
   }
-
-  user.refreshToken = undefined;
-  await user.save();
 
   res.clearCookie("token", BASE_COOKIE_OPTIONS);
   res.clearCookie("refreshToken", BASE_COOKIE_OPTIONS);
