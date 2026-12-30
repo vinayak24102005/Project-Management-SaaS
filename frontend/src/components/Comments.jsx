@@ -3,6 +3,7 @@ import * as service from "../api/comments";
 import { useAuth } from "../context/AuthContext";
 import Button from "./Button";
 import { ErrorMessage } from "./Status";
+import { fieldClass } from "./Input";
 
 function Comments({ taskId, isAdmin }) {
   const { user } = useAuth();
@@ -48,20 +49,21 @@ function Comments({ taskId, isAdmin }) {
   };
 
   return (
-    <div className="space-y-2 border-t pt-2">
+    <div className="space-y-2 border-t border-line pt-3">
       <ErrorMessage message={error} />
 
       {comments.map((c) => (
-        <div key={c._id} className="text-sm">
-          <p><b>{c.author?.name}</b>: {c.body} {c.editedAt && "(edited)"}</p>
+        <div key={c._id} className="rounded-lg bg-paper p-2 text-sm">
+          <p className="font-semibold">{c.author?.name}</p>
+          <p className="break-words">{c.body} {c.editedAt && <span className="text-muted">(edited)</span>}</p>
           {c.author?._id === user._id && (
-            <button className="mr-2 text-blue-600"
+            <button className="mr-3 text-brand"
               onClick={() => { setEditingId(c._id); setText(c.body); }}>
               Edit
             </button>
           )}
           {(c.author?._id === user._id || isAdmin) && (
-            <button className="text-red-600"
+            <button className="text-red-700"
               onClick={() => run(() => service.deleteComment(c._id))}>
               Delete
             </button>
@@ -70,14 +72,14 @@ function Comments({ taskId, isAdmin }) {
       ))}
 
       <form onSubmit={handleSubmit} className="space-y-2">
-        <textarea required maxLength={2000} value={text}
+        <textarea required maxLength={2000} value={text} rows={2}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Write a comment"
-          className="w-full rounded border border-gray-300 p-2 text-sm" />
-        <Button>{editingId ? "Save" : "Comment"}</Button>
-        {editingId && (
-          <Button type="button" className="ml-2" onClick={reset}>Cancel</Button>
-        )}
+          placeholder="Write a comment" aria-label="Comment"
+          className={fieldClass} />
+        <div className="flex gap-2">
+          <Button>{editingId ? "Save" : "Comment"}</Button>
+          {editingId && <Button type="button" variant="secondary" onClick={reset}>Cancel</Button>}
+        </div>
       </form>
     </div>
   );

@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.23.0",
     "react": "^19.3.1",

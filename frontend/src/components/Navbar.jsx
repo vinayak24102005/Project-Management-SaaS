@@ -5,10 +5,15 @@ function Navbar({ onMenuClick }) {
   const { user, logout } = useAuth();
 
   return (
-    <header className="flex items-center justify-between border-b bg-white p-4">
-      <button onClick={onMenuClick} className="md:hidden">☰ Menu</button>
-      <p className="hidden md:block">Hello, {user.name}</p>
-      <Button onClick={logout}>Logout</Button>
+    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white px-4 py-3 sm:px-8">
+      <Button variant="secondary" onClick={onMenuClick} className="md:hidden">Menu</Button>
+      <div className="ml-auto flex items-center gap-3">
+        <span className="grid size-9 place-items-center rounded-full bg-brand font-semibold uppercase text-white">
+          {user.name?.[0]}
+        </span>
+        <span className="hidden text-sm font-semibold sm:block">{user.name}</span>
+        <Button variant="secondary" onClick={logout}>Log out</Button>
+      </div>
     </header>
   );
 }

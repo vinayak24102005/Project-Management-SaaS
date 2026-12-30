@@ -7,11 +7,11 @@ function Layout() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gray-100 md:flex">
+    <div className="min-h-screen md:flex">
       <Sidebar open={open} onClose={() => setOpen(false)} />
-      <div className="flex-1">
-        <Navbar onMenuClick={() => setOpen(!open)} />
-        <main className="p-6">
+      <div className="min-w-0 flex-1">
+        <Navbar onMenuClick={() => setOpen(true)} />
+        <main className="mx-auto max-w-6xl p-4 sm:p-8">
           <Outlet />
         </main>
       </div>

@@ -1,40 +1,19 @@
 function GenderRadio({ label, name, value, onChange }) {
-    return (
-        <label className="block">
-            <span className="text-sm font-medium">{label}</span>
-            <div className="mt-1 flex gap-4">
-                <label className="flex items-center gap-2">
-                    <input
-                        type="radio"
-                        name={name}
-                        value="male"
-                        checked={value === "male"}
-                        onChange={onChange}
-                    />
-                    Male
-                </label>
-                <label className="flex items-center gap-2">
-                    <input
-                        type="radio"
-                        name={name}
-                        value="female"
-                        checked={value === "female"}
-                        onChange={onChange}
-                    />
-                    Female
-                </label>
-                <label className="flex items-center gap-2">
-                    <input
-                        type="radio"
-                        name={name}
-                        value="other"
-                        checked={value === "other"}
-                        onChange={onChange}
-                    />
-                    Other
-                </label>
-            </div>
-        </label>
-    )
+  return (
+    <fieldset>
+      <legend className="mb-1 text-sm font-medium">{label}</legend>
+      <div className="flex gap-2">
+        {["male", "female", "other"].map((option) => (
+          <label key={option}
+            className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm capitalize has-checked:border-brand has-checked:bg-indigo-50">
+            <input type="radio" name={name} value={option} required className="accent-brand"
+              checked={value === option} onChange={onChange} />
+            {option}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
+
 export default GenderRadio;

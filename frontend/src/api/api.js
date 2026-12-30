@@ -15,7 +15,7 @@ api.interceptors.response.use(
   async (err) => {
     const req = err.config;
     const url = req?.url || '';
-    const skip = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
+    const skip = ['/auth/login', '/auth/register', '/auth/refresh-token', '/auth/logout'];
 
     if (
       err.response?.status !== 401 ||
@@ -29,7 +29,7 @@ api.interceptors.response.use(
     req._retry = true;
 
     try {
-      refreshing ??= api.post('/auth/refresh').finally(() => {
+      refreshing ??= api.post('/auth/refresh-token').finally(() => {
         refreshing = null;
       });
       await refreshing;

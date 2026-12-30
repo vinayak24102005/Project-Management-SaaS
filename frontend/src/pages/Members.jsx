@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import * as service from "../api/WorkspaceApi";
 import Button from "../components/Button";
-import Input from "../components/Input";
-import { Loading, ErrorMessage } from "../components/Status";
+import Input, { Select, fieldClass } from "../components/Input";
+import PageHeader from "../components/PageHeader";
+import { Loading, ErrorMessage, Badge } from "../components/Status";
 
 function Members() {
   const { workspaceId } = useParams();
@@ -60,46 +61,48 @@ function Members() {
   const canManage = isOwner || myRole === "admin";
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Members</h1>
+    <div className="space-y-6">
+      <PageHeader title="Members" description="People need a ProjectFlow account before you can add them." />
       <ErrorMessage message={error} />
 
       {canManage && (
-        <form onSubmit={handleAdd} className="space-y-3 rounded-lg bg-white p-4 shadow">
+        <form onSubmit={handleAdd} className="grid items-end gap-3 rounded-xl border border-line bg-white p-5 sm:grid-cols-[1fr_10rem_auto]">
           <Input label="Email" type="email" required value={email}
             onChange={(e) => setEmail(e.target.value)} />
-          <select value={role} onChange={(e) => setRole(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2">
+          <Select label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="member">Member</option>
             {isOwner && <option value="admin">Admin</option>}
-          </select>
-          <Button className="ml-2">Add</Button>
+          </Select>
+          <Button>Add member</Button>
         </form>
       )}
 
-      {members.map((m) => (
-        <div key={m._id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-4 shadow">
-          <div>
-            <p className="font-bold">{m.user?.name}</p>
-            <p className="text-sm text-gray-500">{m.user?.email}</p>
-          </div>
-          <div className="flex gap-2">
+      <ul className="divide-y divide-line rounded-xl border border-line bg-white">
+        {members.map((m) => (
+          <li key={m._id} className="flex flex-wrap items-center gap-3 p-4">
+            <span className="grid size-10 place-items-center rounded-full bg-indigo-100 font-semibold uppercase text-indigo-800">
+              {m.user?.name?.[0]}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{m.user?.name}</p>
+              <p className="truncate text-sm text-muted">{m.user?.email}</p>
+            </div>
             {isOwner && m.role !== "owner" ? (
-              <select value={m.role}
+              <select value={m.role} aria-label={`Role of ${m.user?.name}`}
                 onChange={(e) => run(() => service.changeRole(workspaceId, m._id, e.target.value))}
-                className="rounded-lg border border-gray-300 px-2">
+                className={`${fieldClass} !w-32`}>
                 <option value="member">Member</option>
                 <option value="admin">Admin</option>
               </select>
             ) : (
-              <span className="self-center">{m.role}</span>
+              <Badge className="bg-slate-100 text-slate-700">{m.role}</Badge>
             )}
             {(isOwner ? m.role !== "owner" : canManage && m.role === "member") && (
-              <Button onClick={() => handleRemove(m._id)}>Remove</Button>
+              <Button variant="danger" onClick={() => handleRemove(m._id)}>Remove</Button>
             )}
-          </div>
-        </div>
-      ))}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

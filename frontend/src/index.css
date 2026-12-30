@@ -1,1 +1,39 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/bricolage-grotesque";
+
+/* Change the colors here to restyle the whole app */
+@theme {
+  --font-sans: "Figtree Variable", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", sans-serif;
+
+  --color-ink: #171c3a;
+  --color-muted: #5d6480;
+  --color-paper: #f4f5fa;
+  --color-line: #e1e3ee;
+  --color-brand: #3b46d6;
+  --color-brand-dark: #2d36b0;
+
+  /* one color for each task stage */
+  --color-todo: #8089a3;
+  --color-progress: #e8960c;
+  --color-review: #8a54e8;
+  --color-done: #12946a;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+}
+
+h1, h2, h3 {
+  @apply font-display tracking-tight;
+}
+
+button, select, summary {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}

@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import Button from "../components/Button";
 import Input from "../components/Input";
+import PageHeader from "../components/PageHeader";
 import { ErrorMessage } from "../components/Status";
 
 function Profile() {
@@ -32,17 +33,19 @@ function Profile() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-sm space-y-3">
-      <h1 className="text-2xl font-bold">Profile</h1>
-      <ErrorMessage message={error} />
-      <Input label="Name" name="name" required value={form.name} onChange={change} />
-      <Input label="Email" name="email" type="email" required value={form.email} onChange={change} />
-      <Input label="New password" name="password" type="password" minLength={6}
-        value={form.password} onChange={change} />
-      <Input label="Current password (to change email or password)" name="confirm"
-        type="password" value={form.confirm} onChange={change} />
-      <Button>Save</Button>
-    </form>
+    <div className="max-w-md space-y-6">
+      <PageHeader title="Profile" description="Change your name, email or password." />
+      <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-line bg-white p-5">
+        <ErrorMessage message={error} />
+        <Input label="Name" name="name" required value={form.name} onChange={change} />
+        <Input label="Email" name="email" type="email" required value={form.email} onChange={change} />
+        <Input label="New password" name="password" type="password" minLength={6}
+          value={form.password} onChange={change} />
+        <Input label="Current password (to change email or password)" name="confirm"
+          type="password" value={form.confirm} onChange={change} />
+        <Button>Save changes</Button>
+      </form>
+    </div>
   );
 }
 
